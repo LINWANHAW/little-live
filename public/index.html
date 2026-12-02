@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>小放送｜直播間</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/socket.io/socket.io.js"></script>
+    <script defer src="/vendor/hls.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="/"><span class="logo" aria-hidden="true">▥</span> 小放送</a>
+        <button id="account">登入 / 註冊</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <nav>
+        <label for="rooms">直播間</label
+        ><select id="rooms" aria-label="切換直播間"></select>
+        <button id="create">＋ 建立直播間</button>
+      </nav>
+      <div class="layout">
+        <section aria-labelledby="title">
+          <div class="screen">
+            <!-- 原生 controls 提供音量、全螢幕與播放鍵。手機使用 playsinline 在頁內播放。 -->
+            <video id="video" controls muted playsinline hidden></video>
+            <div id="standby" class="standby">
+              <div class="bars" aria-hidden="true"></div>
+              <div class="center">
+                <strong id="screenTitle">等待開播</strong>
+                <span id="screenHint">收到主播的影音後，畫面會自動切換。</span>
+                <button class="accent" id="demo" hidden>▶ 試播 60 秒</button>
+              </div>
+            </div>
+          </div>
+          <div class="caption">
+            <span id="status" class="status" role="status">離線</span>
+            <h1 id="title">測試放映室</h1>
+          </div>
+          <p id="description">用一分鐘的動態色卡和測試音，體驗真正的直播。</p>
+          <button id="settings" hidden>OBS 推流設定</button>
+        </section>
+        <aside aria-label="直播聊天室">
+          <div class="chathead">
+            <h2>聊天室</h2>
+            <span id="connected" role="status">連線中</span>
+          </div>
+          <div id="log" role="log" aria-live="polite">
+            <p id="empty">還沒有留言，來打聲招呼吧。</p>
+          </div>
+          <form id="chat">
+            <label class="sr" for="message">聊天訊息</label>
+            <input id="message" maxlength="300" placeholder="輸入訊息…" autocomplete="off" />
+            <button class="accent" id="send">送出</button>
+          </form>
+        </aside>
+      </div>
+      <p id="notice" role="status"></p>
+    </main>
+    <dialog id="dialog">
+      <div class="dialoghead">
+        <h2 id="dialogTitle"></h2>
+        <button type="button" id="close" aria-label="關閉">✕</button>
+      </div>
+      <form id="authForm" hidden>
+        <label>暱稱<input name="name" autocomplete="username" maxlength="24" required /></label>
+        <label
+          >密碼<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            minlength="8"
+            maxlength="128"
+            placeholder="至少 8 字"
+            required
+        /></label>
+        <div class="actions">
+          <button class="accent" value="login">登入</button
+          ><button value="register">註冊並登入</button>
+        </div>
+      </form>
+      <form id="roomForm" hidden>
+        <label>直播間名稱<input name="title" maxlength="50" required /></label>
+        <button class="accent">建立直播間</button>
+      </form>
+      <div id="keyPanel" hidden>
+        <p>在 OBS 的「設定 → 串流」選擇「自訂」，將下面兩個欄位貼入後按「開始串流」。</p>
+        <label>伺服器<input readonly id="rtmp" /></label
+        ><label>串流金鑰<input readonly id="key" type="password" /></label>
+        <div class="actions">
+          <button id="reveal">顯示金鑰</button><button id="rotate">重設金鑰</button>
+        </div>
+      </div>
+      <div id="profile" hidden><button id="logout">登出</button></div>
+      <p id="formError" role="alert"></p>
+    </dialog>
+  </body>
+</html>

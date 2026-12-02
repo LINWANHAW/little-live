@@ -1,0 +1,27 @@
+# OBS 把連續的影音送到這個入口，這個動作叫「推流」。
+rtmp: true
+rtmpAddress: 127.0.0.1:1935
+# HLS 會把直播分成許多短片段，觀眾的播放器依序下載並播放。
+hls: true
+hlsAddress: 127.0.0.1:8888
+hlsVariant: fmp4
+hlsSegmentDuration: 1s
+hlsAlwaysRemux: true
+
+# Node 只從本機查詢哪個直播間真的收到影音。
+api: true
+apiAddress: 127.0.0.1:9997
+authMethod: http
+authHTTPAddress: http://127.0.0.1:3000/internal/media-auth
+authHTTPExclude: [{action: api}]
+
+# 第一版只開啟用得到的串流協定。
+rtsp: false
+webrtc: false
+srt: false
+moq: false
+logLevel: warn
+pathDefaults:
+  overridePublisher: false
+paths:
+  "~^live/[a-z0-9-]+$": {}

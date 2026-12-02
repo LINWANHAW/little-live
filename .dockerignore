@@ -1,0 +1,11 @@
+# 只傳送建置需要的檔案；帳號、推流金鑰及 Mac 執行檔留在本機。
+*
+!Dockerfile
+!package.json
+!package-lock.json
+!server.js
+!media.js
+!db.js
+!mediamtx.yml
+!public/
+!public/**

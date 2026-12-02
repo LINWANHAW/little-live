@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>小放送 API 文件</title>
+    <link rel="stylesheet" href="./swagger-ui.css">
+  </head>
+  <body>
+    <main id="swagger-ui"></main>
+    <script src="./swagger-ui-bundle.js"></script>
+    <script>
+      // 同一台伺服器提供文件與 API，電腦、手機和雲端網址都沿用目前的登入狀態。
+      SwaggerUIBundle({
+        dom_id: '#swagger-ui',
+        url: './openapi.yaml',
+        deepLinking: true,
+        validatorUrl: null,
+        withCredentials: true,
+      });
+    </script>
+  </body>
+</html>

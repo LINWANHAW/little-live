@@ -1,0 +1,299 @@
+openapi: 3.1.0
+info:
+  title: 小放送 API
+  version: 1.0.0
+  description: |
+    第一次操作可以展開 **GET /api/rooms**，按 **Try it out → Execute** 查看直播間。
+    要建立自己的房間，先用本頁的註冊或登入操作，再執行 **POST /api/rooms**。
+    瀏覽器會自動帶上登入 Cookie，有效期為七天。也可以先在同一網址的觀看頁登入。
+
+    文件會呼叫目前這台伺服器。建立直播間、啟動試播和重設推流金鑰都會立即生效。
+    聊天、補收留言與開播通知使用 Socket.IO 事件（join、say、messages、status）。
+servers:
+  - url: /
+    description: 目前開啟文件的伺服器
+tags:
+  - name: 直播間
+  - name: 帳號
+  - name: 推流設定
+  - name: 試播
+  - name: 媒體服務
+    description: MediaMTX 連接影音來源或觀眾時會呼叫的內部介面。
+
+paths:
+  /api/rooms:
+    get:
+      tags: [直播間]
+      operationId: listRooms
+      summary: 查看所有直播間與開播狀態
+      responses:
+        '200':
+          description: 依建立順序列出房間，訪客也能查詢。
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Room' }
+    post:
+      tags: [直播間]
+      operationId: createRoom
+      summary: 建立自己的直播間
+      security: [{ studioSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 50, example: 我的直播間 }
+      responses:
+        '201':
+          description: 建立成功。可把回傳的 id 填入推流設定的路徑參數。
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string, format: uuid }
+        '400': { $ref: '#/components/responses/InvalidTitle' }
+        '401': { $ref: '#/components/responses/LoginRequired' }
+        '415': { $ref: '#/components/responses/JsonRequired' }
+
+  /api/account/register:
+    post:
+      tags: [帳號]
+      operationId: register
+      summary: 註冊並登入
+      requestBody: { $ref: '#/components/requestBodies/Credentials' }
+      responses:
+        '200': { $ref: '#/components/responses/SignedIn' }
+        '400': { $ref: '#/components/responses/InvalidCredentials' }
+        '409':
+          description: 暱稱已有人使用。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 這個暱稱已有人使用。 }
+        '415': { $ref: '#/components/responses/JsonRequired' }
+
+  /api/account/login:
+    post:
+      tags: [帳號]
+      operationId: login
+      summary: 使用暱稱與密碼登入
+      requestBody: { $ref: '#/components/requestBodies/Credentials' }
+      responses:
+        '200': { $ref: '#/components/responses/SignedIn' }
+        '400': { $ref: '#/components/responses/InvalidCredentials' }
+        '401':
+          description: 暱稱或密碼有誤。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: 暱稱或密碼有誤。 }
+        '415': { $ref: '#/components/responses/JsonRequired' }
+
+  /api/me:
+    get:
+      tags: [帳號]
+      operationId: getCurrentUser
+      summary: 查看目前登入的使用者
+      security: [{}, { studioSession: [] }]
+      responses:
+        '200':
+          description: 登入時回傳帳號，訪客或登入過期時回傳 null。
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: '#/components/schemas/User' }
+                  - { type: 'null' }
+
+  /api/logout:
+    post:
+      tags: [帳號]
+      operationId: logout
+      summary: 登出並清除瀏覽器的登入 Cookie
+      security: [{}, { studioSession: [] }]
+      requestBody: { $ref: '#/components/requestBodies/EmptyJson' }
+      responses:
+        '200':
+          description: 已清除 Cookie，訪客執行也會成功。
+          headers:
+            Set-Cookie:
+              description: 讓 studio_session 過期。
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Empty' }
+        '415': { $ref: '#/components/responses/JsonRequired' }
+
+  /api/rooms/{id}/key:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: 建立房間時取得的 id。請填自己的房間。
+        schema: { type: string }
+    get:
+      tags: [推流設定]
+      operationId: getStreamKey
+      summary: 取得自己房間的 OBS 推流網址和金鑰
+      security: [{ studioSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/ObsSettings' }
+        '403': { $ref: '#/components/responses/OwnerOnly' }
+    post:
+      tags: [推流設定]
+      operationId: rotateStreamKey
+      summary: 重設自己房間的推流金鑰
+      description: 舊金鑰無法再次開播。已連線的主播可繼續直播，下次推流時須使用新金鑰。
+      security: [{ studioSession: [] }]
+      requestBody: { $ref: '#/components/requestBodies/EmptyJson' }
+      responses:
+        '200': { $ref: '#/components/responses/ObsSettings' }
+        '403': { $ref: '#/components/responses/OwnerOnly' }
+        '415': { $ref: '#/components/responses/JsonRequired' }
+
+  /api/demo:
+    post:
+      tags: [試播]
+      operationId: startDemo
+      summary: 在測試放映室試播 60 秒
+      description: 啟動 FFmpeg 產生動態色卡和測試音。如果試播已開始，會沿用同一場。
+      requestBody: { $ref: '#/components/requestBodies/EmptyJson' }
+      responses:
+        '200':
+          description: 測試直播已就緒，可到觀看頁的測試放映室播放。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Empty' }
+        '503':
+          description: 無法啟動 FFmpeg，或等候測試影音逾時。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '415': { $ref: '#/components/responses/JsonRequired' }
+
+  /internal/media-auth:
+    post:
+      tags: [媒體服務]
+      operationId: authorizeMedia
+      summary: 讓 MediaMTX 確認能否播放或推流
+      description: 播放時檢查房間是否存在，推流時還會核對 query 裡的金鑰。範例查詢測試放映室的播放權限。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, path, protocol]
+              properties:
+                action: { type: string, enum: [read, publish] }
+                path: { type: string, example: live/demo }
+                protocol: { type: string, enum: [hls, rtmp] }
+                query: { type: string, description: '推流時須包含 key=推流密鑰；播放時可省略。' }
+            example: { action: read, path: live/demo, protocol: hls }
+      responses:
+        '200':
+          description: 允許連線。
+          content: { text/plain: { schema: { type: string, example: OK } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    studioSession:
+      type: apiKey
+      in: cookie
+      name: studio_session
+      description: 登入後由瀏覽器自動保存與送出的 HttpOnly Cookie。
+  schemas:
+    User:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: 小放送主播 }
+    Room:
+      type: object
+      required: [id, title, owner, live]
+      properties:
+        id: { type: string, example: demo }
+        title: { type: string, example: 測試放映室 }
+        owner: { type: [integer, 'null'], description: 主播的使用者編號；系統測試房為 null。 }
+        live: { type: boolean, description: 媒體服務已收到該房間的影音。 }
+      example: { id: demo, title: 測試放映室, owner: null, live: false }
+    Empty: { type: object, maxProperties: 0, example: {} }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, password]
+            properties:
+              name: { type: string, minLength: 1, maxLength: 24, description: 去除前後空白後的暱稱。 }
+              password: { type: string, format: password, minLength: 8, maxLength: 128, writeOnly: true }
+          example: { name: 小放送主播, password: 請輸入自己的測試密碼 }
+    EmptyJson:
+      required: true
+      description: 以 application/json 傳送空物件即可執行。
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Empty' }
+  responses:
+    SignedIn:
+      description: 登入成功並設定七天有效的 Cookie。
+      headers:
+        Set-Cookie:
+          description: studio_session，含 HttpOnly 與 SameSite=Strict。
+          schema: { type: string }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/User' }
+    ObsSettings:
+      description: 只有房主能取得，請將兩個值分別貼入 OBS 的伺服器與串流金鑰欄位。
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [server, key]
+            properties:
+              server: { type: string, example: 'rtmp://127.0.0.1:1935/live' }
+              key: { type: string, example: '房間ID?key=範例金鑰' }
+    InvalidTitle:
+      description: 房名去除前後空白後，長度須為 1–50 字。
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 請輸入 1–50 字的房名。 }
+    InvalidCredentials:
+      description: 暱稱或密碼長度不符合規則。
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 暱稱限 1–24 字，密碼限 8–128 字。 }
+    LoginRequired:
+      description: 需要先登入。
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 請先登入再建立直播間。 }
+    OwnerOnly:
+      description: 房間不存在、尚未登入或目前使用者並非房主。
+      content: { text/plain: { schema: { type: string, example: Forbidden } } }
+    Forbidden:
+      description: 房間不存在或媒體授權失敗。
+      content: { text/plain: { schema: { type: string, example: Forbidden } } }
+    JsonRequired:
+      description: 請將 Content-Type 設為 application/json 並提供 JSON 請求內容。
+      content: { text/plain: { schema: { type: string, example: Unsupported Media Type } } }

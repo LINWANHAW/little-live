@@ -1,0 +1,14 @@
+{$SITE_DOMAIN} {
+	# 這個驗證入口只供同一容器內的 MediaMTX 呼叫。
+	handle /internal/* {
+		respond 404
+	}
+	# 保留 /live/ 路徑與查詢字串，讓播放器逐段取得影音。
+	handle /live/* {
+		reverse_proxy studio:8888
+	}
+	# 觀看頁、Swagger、API 和 Socket.IO 共用這個 HTTPS 網址。
+	handle {
+		reverse_proxy studio:3000
+	}
+}

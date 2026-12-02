@@ -1,0 +1,36 @@
+services:
+  studio:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      HOST: 0.0.0.0
+      # 容器內接受來自 SSH 通道的 RTMP，主機只於回環介面發布此埠。
+      MTX_RTMPADDRESS: ":1935"
+      OBS_SERVER: rtmp://127.0.0.1:11935/live
+      COOKIE_SECURE: "true"
+    ports:
+      - "127.0.0.1:11935:1935"
+    volumes:
+      - studio_data:/app/data
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - studio
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?請在 .env 填入 SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+# SQLite 與 HTTPS 憑證在重新部署後仍保留。
+volumes:
+  studio_data:
+  caddy_data:
+  caddy_config:
