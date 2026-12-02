@@ -22,6 +22,29 @@ npm ci
 npm start
 ```
 
+## 資料庫 migration
+
+啟動服務會自動升到最新版；也可以在專案目錄用 Node.js 24 單獨執行。預設使用 `data/studio.sqlite`，可透過 `DATA_DIR` 指定另一個資料目錄。
+
+| 指令 | 行為 |
+| --- | --- |
+| `npm run db:up` 或 `npm run db:migrate` | 依序套用待執行版本。全新資料庫執行建表 SQL；原版資料庫的表與索引符合 v1 時，沿用現有資料。 |
+| `npm run db:down` | 只退一版，例如 v2 → v1。在 v0 執行會維持原狀。 |
+| `npm run db:down -- --allow-drop-all` | 允許從 v1 退到 v0。這會刪除五張表和所有帳號、金鑰與聊天紀錄。 |
+
+要練習 v1 → v0 → v1，可在終端機開一個獨立的暫存庫：
+
+```sh
+demo_db=$(mktemp -d)
+DATA_DIR="$demo_db" npm run db:up
+DATA_DIR="$demo_db" npm run db:down -- --allow-drop-all
+DATA_DIR="$demo_db" npm run db:up
+```
+
+新增版本時，升級 SQL 放在 `migrations/002_名稱.sql`，反向 SQL 放在 `migrations/down/002_名稱.sql`。兩個方向都由執行器把結構變更與 `user_version` 一起提交，失敗會回滾。已發布的 SQL 保持原樣。
+
+要回退正式服務，先停播、停止應用並用 SQLite 的 `.backup` 備份，再用含有該版 down 檔的程式執行降版，最後啟動對應的舊版程式。重新啟動新版會再次升級；升級建回已刪除的欄位或表時，舊資料須從備份復原。
+
 ## Swagger API 文件
 
 服務啟動後，開啟 [互動式 API 文件](http://127.0.0.1:3000/api-docs/)。在手機或雲端展示時，在觀看頁的網址後加上 `/api-docs/`。文件和 API 共用登入狀態，可以直接按 **Try it out → Execute** 查詢或操作目前的服務。

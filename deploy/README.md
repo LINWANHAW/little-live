@@ -28,7 +28,7 @@ SSH_KEY="$HOME/.ssh/oci-demo"
 ssh -i "$SSH_KEY" ubuntu@"$VM_IP" 'mkdir -p ~/little-live'
 rsync -av -e "ssh -i '$SSH_KEY'" \
   Dockerfile .dockerignore compose.yaml package.json package-lock.json \
-  server.js media.js db.js mediamtx.yml public deploy \
+  server.js media.js db.js mediamtx.yml migrations public deploy \
   ubuntu@"$VM_IP":little-live/
 ssh -i "$SSH_KEY" ubuntu@"$VM_IP"
 ```

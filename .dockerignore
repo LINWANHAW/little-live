@@ -7,5 +7,7 @@
 !media.js
 !db.js
 !mediamtx.yml
+!migrations/
+!migrations/**
 !public/
 !public/**

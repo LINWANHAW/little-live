@@ -75,7 +75,7 @@ app.post('/api/account/:action', async (req, res) => {
   }
   const token = secret();
   const duration = 7 * 24 * 60 * 60 * 1000;
-  db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(token, user.id, Date.now() + duration);
+  db.prepare('INSERT INTO sessions(token, user_id, expires) VALUES (?, ?, ?)').run(token, user.id, Date.now() + duration);
   res.cookie('studio_session', token, {
     httpOnly: true,
     sameSite: 'strict',
@@ -99,7 +99,7 @@ app.post('/api/rooms', (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   if (!title || title.length > 50) return res.status(400).json({ error: '請輸入 1–50 字的房名。' });
   const id = randomUUID();
-  db.prepare('INSERT INTO rooms VALUES (?, ?, ?, ?)').run(id, title, req.user.id, secret());
+  db.prepare('INSERT INTO rooms(id, title, owner, stream_key) VALUES (?, ?, ?, ?)').run(id, title, req.user.id, secret());
   res.status(201).json({ id });
 });
 app.all('/api/rooms/:id/key', (req, res) => {

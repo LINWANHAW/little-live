@@ -11,6 +11,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && mkdir data && chown node:node data
 COPY server.js media.js db.js mediamtx.yml ./
+COPY migrations ./migrations
 COPY public ./public
 USER node
 CMD ["node", "server.js"]
