@@ -87,13 +87,15 @@
         <button class="accent">建立直播間</button>
       </form>
       <div id="keyPanel" hidden>
-        <p>在 OBS 的「設定 → 串流」選擇「自訂」，填入一個伺服器網址和房間的串流金鑰，再按「開始串流」。</p>
-        <label>伺服器<input readonly id="rtmp" /></label>
-        <label id="rtmpFallback" hidden>相容網址（RTMP，未加密）<input readonly id="rtmpAlt" /></label>
-        <label>串流金鑰<input readonly id="key" type="password" /></label>
-        <div class="actions">
-          <button id="reveal">顯示金鑰</button><button id="rotate">重設金鑰</button>
+        <p>在 OBS 的「設定 → 串流」選擇「自訂」，填入一個伺服器網址和該協定的金鑰，再按「開始串流」。</p>
+        <div id="rtmpsPanel" hidden>
+          <label>RTMPS 網址（加密）<input readonly id="rtmpsUrl" /></label>
+          <label>RTMPS 金鑰<input readonly id="rtmpsKey" type="password" /></label>
+          <div class="actions"><button id="rtmpsReveal">顯示金鑰</button><button id="rtmpsRotate">重設 RTMPS 金鑰</button></div>
         </div>
+        <label>RTMP 網址（未加密）<input readonly id="rtmpUrl" /></label>
+        <label>RTMP 金鑰<input readonly id="rtmpKey" type="password" /></label>
+        <div class="actions"><button id="rtmpReveal">顯示金鑰</button><button id="rtmpRotate">重設 RTMP 金鑰</button></div>
       </div>
       <div id="profile" hidden><button id="logout">登出</button></div>
       <p id="formError" role="alert"></p>

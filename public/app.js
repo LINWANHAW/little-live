@@ -93,7 +93,8 @@ function openPanel(panel, title) {
 }
 $('close').onclick = () => $('dialog').close();
 $('dialog').onclose = () => {
-  $('key').value = '';
+  $('rtmpKey').value = '';
+  $('rtmpsKey').value = '';
   $('authForm').reset();
   pendingCreate = false;
 };
@@ -132,31 +133,39 @@ $('roomForm').onsubmit = async (event) => {
     $('formError').textContent = e.message;
   }
 };
-async function showKey(rotate = false) {
+async function showKey(protocol) {
   try {
-    const info = await api('rooms/' + id + '/key', rotate ? {} : undefined);
+    const info = await api('rooms/' + id + '/key', protocol ? { protocol } : undefined);
     openPanel('keyPanel', 'OBS 推流設定');
-    $('rtmp').value = info.server;
-    $('rtmpFallback').hidden = !info.rtmpServer;
-    $('rtmpAlt').value = info.rtmpServer || '';
-    $('key').value = info.key;
-    $('key').type = 'password';
-    $('reveal').textContent = '顯示金鑰';
-    if (rotate) $('formError').textContent = '已換發金鑰，請在下次推流前更新 OBS。';
+    const secure = info.server.startsWith('rtmps://');
+    $('rtmpsPanel').hidden = !secure;
+    $('rtmpsUrl').value = secure ? info.server : '';
+    $('rtmpsKey').value = secure ? info.key : '';
+    $('rtmpUrl').value = info.rtmpServer || info.server;
+    $('rtmpKey').value = info.rtmpKey || info.key;
+    for (const name of ['rtmp', 'rtmps']) {
+      $(name + 'Key').type = 'password';
+      $(name + 'Reveal').textContent = '顯示金鑰';
+    }
+    if (protocol) $('formError').textContent = '已換發 ' + protocol.toUpperCase() + ' 金鑰。';
   } catch (e) {
-    $('notice').textContent = e.message;
+    $('formError').textContent = $('notice').textContent = e.message;
   }
 }
 $('settings').onclick = () => showKey();
-$('reveal').onclick = () => {
-  const hidden = $('key').type === 'password';
-  $('key').type = hidden ? 'text' : 'password';
-  $('reveal').textContent = hidden ? '隱藏金鑰' : '顯示金鑰';
-  if (hidden) $('key').select();
-};
-$('rotate').onclick = () => {
-  if (confirm('重設後，舊金鑰將無法再次開播。確定重設？')) showKey(true);
-};
+for (const name of ['rtmp', 'rtmps']) {
+  const key = $(name + 'Key');
+  const reveal = $(name + 'Reveal');
+  reveal.onclick = () => {
+    const hidden = key.type === 'password';
+    key.type = hidden ? 'text' : 'password';
+    reveal.textContent = hidden ? '隱藏金鑰' : '顯示金鑰';
+    if (hidden) key.select();
+  };
+  $(name + 'Rotate').onclick = () => {
+    if (confirm('確定重設 ' + name.toUpperCase() + ' 金鑰？舊金鑰下次開播時會失效。')) showKey(name);
+  };
+}
 $('demo').onclick = async () => {
   $('demo').disabled = true;
   try {

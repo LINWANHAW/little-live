@@ -152,8 +152,16 @@ paths:
       summary: 重設自己房間的推流金鑰
       description: 舊金鑰無法再次開播。已連線的主播可繼續直播，下次推流時須使用新金鑰。
       security: [{ studioSession: [] }]
-      requestBody: { $ref: '#/components/requestBodies/EmptyJson' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                protocol: { type: string, enum: [rtmp, rtmps], description: 省略時重設建議入口的金鑰 }
       responses:
+        '400': { description: 未知的推流協定 }
         '200': { $ref: '#/components/responses/ObsSettings' }
         '403': { $ref: '#/components/responses/OwnerOnly' }
         '415': { $ref: '#/components/responses/JsonRequired' }
@@ -269,6 +277,7 @@ components:
             required: [server, key]
             properties:
               server: { type: string, example: 'rtmp://127.0.0.1:1935/live' }
+              rtmpKey: { type: string, description: RTMP 專用推流金鑰，key 則對應 server }
               rtmpServer: { type: string, description: 雙協定部署提供的明文相容入口 }
               key: { type: string, example: '房間ID?key=範例金鑰' }
     InvalidTitle:

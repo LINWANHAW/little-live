@@ -21,16 +21,28 @@ app.get('/vendor/hls.js', (_req, res) =>
 );
 
 // MediaMTX 每次收到推流都會來詢問。播放網址是公開的，推流則要帶對金鑰。
-app.post('/internal/media-auth', (req, res) => {
-  const { action, path, protocol, query } = req.body || {};
+app.post('/internal/media-auth', async (req, res) => {
+  const { action, path, protocol, query, id: connection } = req.body || {};
   const id = /^live\/([a-z0-9-]+)$/.exec(path)?.[1];
-  const room = id && db.prepare('SELECT stream_key FROM rooms WHERE id = ?').get(id);
-  const canRead = action === 'read' && protocol === 'hls';
-  const canPublish =
-    action === 'publish' &&
-    protocol === 'rtmp' &&
-    new URLSearchParams(query).get('key') === room?.stream_key;
-  res.sendStatus(room && (canRead || canPublish) ? 200 : 403);
+  const room = id && db.prepare('SELECT stream_key, rtmps_key FROM rooms WHERE id = ?').get(id);
+  if (!room) return res.sendStatus(403);
+  if (action === 'read' && protocol === 'hls') return res.sendStatus(200);
+  if (action !== 'publish' || protocol !== 'rtmp' || !/^[a-f0-9-]{36}$/.test(connection))
+    return res.sendStatus(403);
+
+  const key = new URLSearchParams(query).get('key');
+  if (!key || (key !== room.stream_key && key !== room.rtmps_key)) return res.sendStatus(403);
+  // MediaMTX 對兩種推流都回報 rtmp，依連線 ID 向對應入口確認實際協定。
+  const listener = key === room.stream_key ? 'rtmp' : 'rtmps';
+  try {
+    const result = await fetch('http://127.0.0.1:9997/v3/' + listener + '/conns/get/' + connection, {
+      signal: AbortSignal.timeout(2000),
+    });
+    const active = result.ok && (await result.json()).id === connection;
+    res.sendStatus(active ? 200 : 403);
+  } catch {
+    res.sendStatus(503);
+  }
 });
 
 app.use('/api', (req, res, next) => {
@@ -99,21 +111,27 @@ app.post('/api/rooms', (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   if (!title || title.length > 50) return res.status(400).json({ error: '請輸入 1–50 字的房名。' });
   const id = randomUUID();
-  db.prepare('INSERT INTO rooms(id, title, owner, stream_key) VALUES (?, ?, ?, ?)').run(id, title, req.user.id, secret());
+  db.prepare('INSERT INTO rooms(id, title, owner, stream_key, rtmps_key) VALUES (?, ?, ?, ?, ?)').run(id, title, req.user.id, secret(), secret());
   res.status(201).json({ id });
 });
 app.all('/api/rooms/:id/key', (req, res) => {
   const room = db.prepare('SELECT * FROM rooms WHERE id = ?').get(req.params.id);
   if (!room || !req.user || room.owner !== req.user.id) return res.sendStatus(403);
+  const server = process.env.OBS_SERVER || 'rtmp://127.0.0.1:1935/live';
+  const preferred = server.startsWith('rtmps://') ? 'rtmps' : 'rtmp';
   if (req.method === 'POST') {
-    room.stream_key = secret();
-    db.prepare('UPDATE rooms SET stream_key = ? WHERE id = ?').run(room.stream_key, room.id);
+    const target = req.body?.protocol ?? preferred;
+    if (!['rtmp', 'rtmps'].includes(target)) return res.status(400).json({ error: '未知的推流協定' });
+    const column = target === 'rtmps' ? 'rtmps_key' : 'stream_key';
+    room[column] = secret();
+    db.prepare('UPDATE rooms SET ' + column + ' = ? WHERE id = ?').run(room[column], room.id);
   } else if (req.method !== 'GET') return res.sendStatus(405);
-  // server 是建議入口。部署雙協定時也提供明文 RTMP 相容網址。
+  const prefix = room.id + '?key=';
   res.json({
-    server: process.env.OBS_SERVER || 'rtmp://127.0.0.1:1935/live',
+    server,
+    key: prefix + (preferred === 'rtmps' ? room.rtmps_key : room.stream_key),
     rtmpServer: process.env.OBS_RTMP_SERVER,
-    key: room.id + '?key=' + room.stream_key,
+    rtmpKey: prefix + room.stream_key,
   });
 });
 app.post('/api/demo', async (_req, res) => {

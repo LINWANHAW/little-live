@@ -7,8 +7,8 @@ export const db = await openDatabase();
 export const secret = () => randomBytes(24).toString('hex');
 // demo 是共用的練習房。其他房間只有自己的主播能取得推流金鑰。
 db.prepare(
-  "INSERT OR IGNORE INTO rooms(id, title, owner, stream_key) VALUES ('demo', '測試放映室', NULL, ?)",
-).run(secret());
+  "INSERT OR IGNORE INTO rooms(id, title, owner, stream_key, rtmps_key) VALUES ('demo', '測試放映室', NULL, ?, ?)",
+).run(secret(), secret());
 db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now());
 db.prepare('UPDATE broadcasts SET ended = ? WHERE ended IS NULL').run(new Date().toISOString());
 

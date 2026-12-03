@@ -64,7 +64,7 @@ sudo docker compose config -q
 sudo docker compose up -d --build studio
 ```
 
-在 OBS 設定中選一個伺服器，兩個入口共用房間金鑰。建議使用 `rtmps://live.example.com:1936/live`，舊設備可以使用 `rtmp://live.example.com:1935/live`。觀眾仍使用 HTTPS。Caddy 續期後須重新執行同步指令，在停播時執行 `sudo docker compose restart studio` 載入新憑證。憑證副本位於 VM 的 `/etc/little-live/tls`。
+在 OBS 設定中選一個伺服器，複製同一協定下的網址及金鑰。兩把金鑰可獨立重設，升級前的舊金鑰保留給 RTMP。建議使用 `rtmps://live.example.com:1936/live`，舊設備可以使用 `rtmp://live.example.com:1935/live`。觀眾仍使用 HTTPS。Caddy 續期後須重新執行同步指令，在停播時執行 `sudo docker compose restart studio` 載入新憑證。憑證副本位於 VM 的 `/etc/little-live/tls`。
 
 ## 4. 面試前從外網驗收
 

@@ -16,21 +16,22 @@ function testDatabase(t) {
   return db;
 }
 
-test('空庫升到 v1；再次執行會保留既有房間', (t) => {
+test('空庫升到 v2；再次執行會保留既有房間', (t) => {
   const db = testDatabase(t);
-  assert.equal(migrate(db), 1);
-  db.exec("INSERT INTO rooms VALUES ('room1', '測試', NULL, 'test-key')");
-  assert.equal(migrate(db), 1);
+  assert.equal(migrate(db), 2);
+  db.exec("INSERT INTO rooms(id,title,owner,stream_key) VALUES ('room1', '測試', NULL, 'test-key')");
+  assert.equal(migrate(db), 2);
   assert.equal(db.prepare('SELECT count(*) AS n FROM rooms').get().n, 1);
 });
 
 test('原版 v0 資料庫接管後保留留言及金鑰', (t) => {
   const db = testDatabase(t);
   db.exec(readFileSync(initialFile, 'utf8'));
-  db.exec(`INSERT INTO rooms VALUES ('room1', '測試', NULL, 'test-key');
+  db.exec(`INSERT INTO rooms(id,title,owner,stream_key) VALUES ('room1', '測試', NULL, 'test-key');
     INSERT INTO messages(room,body,sent) VALUES ('room1','舊留言',1);`);
-  assert.equal(migrate(db), 1);
+  assert.equal(migrate(db), 2);
   assert.equal(db.prepare('SELECT stream_key FROM rooms').get().stream_key, 'test-key');
+  assert.match(db.prepare('SELECT rtmps_key FROM rooms').get().rtmps_key, /^[0-9a-f]{48}$/);
   assert.equal(db.prepare('SELECT body FROM messages').get().body, '舊留言');
 });
 
@@ -97,7 +98,7 @@ test('多個 CLI 同時建立同一份空庫只會套用一次 v1', async (t) =>
   );
   const db = new DatabaseSync(join(dir, 'studio.sqlite'));
   try {
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2);
     assert.equal(db.prepare('SELECT count(*) AS n FROM rooms').get().n, 0);
   } finally {
     db.close();
@@ -110,9 +111,10 @@ test('初版僅在明確允許時刪表，退到 v0 後可重新升級', (t) => 
   migrate(db);
   db.exec(`INSERT INTO users VALUES (1,'demo','salt','hash');
     INSERT INTO sessions VALUES ('token',1,100);
-    INSERT INTO rooms VALUES ('r','房間',1,'key');
+    INSERT INTO rooms(id,title,owner,stream_key) VALUES ('r','房間',1,'key');
     INSERT INTO broadcasts VALUES (1,'r','start',NULL);
     INSERT INTO messages VALUES (1,'r',1,1,'留言',1);`);
+  assert.equal(migrate(db, undefined, { direction: 'down' }), 1);
   assert.throws(() => migrate(db, undefined, { direction: 'down' }), /allow-drop-all/);
   assert.equal(db.prepare('SELECT body FROM messages').get().body, '留言');
   assert.equal(migrate(db, undefined, { direction: 'down', allowDropAll: true }), 0);
@@ -121,5 +123,5 @@ test('初版僅在明確允許時刪表，退到 v0 後可重新升級', (t) => 
     0,
   );
   assert.equal(migrate(db, undefined, { direction: 'down' }), 0);
-  assert.equal(migrate(db), 1);
+  assert.equal(migrate(db), 2);
 });

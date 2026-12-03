@@ -1,0 +1,9 @@
+# Mac 本機開發用。在 .env 設定 COMPOSE_FILE=compose.yaml:deploy/compose.local.yaml。
+services:
+  studio:
+    environment:
+      # 本機使用 HTTP；公開部署仍使用 HTTPS 與 Secure Cookie。
+      COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:3000:3000" # 網頁、API 和聊天室
+      - "127.0.0.1:8888:8888" # 本機播放器讀取 HLS 清單與片段
