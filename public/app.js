@@ -97,7 +97,7 @@ $('dialog').onclose = () => {
   $('authForm').reset();
   pendingCreate = false;
 };
-$('account').onclick = () => openPanel(me ? 'profile' : 'authForm', me ? me.name : '登入小放送');
+$('account').onclick = () => openPanel(me ? 'profile' : 'authForm', me ? me.name : '登入 Little Live');
 $('create').onclick = () => {
   pendingCreate = !me;
   openPanel(me ? 'roomForm' : 'authForm', me ? '建立直播間' : '先登入，再建立直播間');
@@ -236,7 +236,7 @@ async function init() {
   $('rooms').value = id;
   $('account').textContent = me?.name || '登入 / 註冊';
   $('title').textContent = room.title;
-  document.title = room.title + '｜小放送';
+  document.title = room.title + '｜Little Live';
   $('demo').hidden = id !== 'demo';
   $('settings').hidden = !me || me.id !== room.owner;
   if (id !== 'demo')

@@ -1,4 +1,4 @@
-# 把小放送部署到 Ubuntu 雲端主機
+# 把 Little Live 部署到 Ubuntu 雲端主機
 
 這份指南以 Oracle Cloud 的 Ubuntu 24.04 LTS 為例。準備一台有公用 IPv4 的 Linux VM、一個可設定 DNS 的網域或子網域，以及可登入 VM 的 SSH 私鑰。下文的 `live.example.com` 和 `203.0.113.10` 都是範例，請換成自己的值。
 
@@ -22,7 +22,7 @@
 在 Mac 終端機執行。請將 `VM_IP` 和 `SSH_KEY` 改成你的實際值；首次連線時核對主機指紋。這裡明確列出部署檔案，雲端會建立獨立的 SQLite 資料庫。
 
 ```sh
-cd "/Users/linwanhaw/Documents/streaming platform"
+cd "/Users/linwanhaw/Documents/little-live"
 VM_IP=203.0.113.10
 SSH_KEY="$HOME/.ssh/oci-demo"
 ssh -i "$SSH_KEY" ubuntu@"$VM_IP" 'mkdir -p ~/little-live'
