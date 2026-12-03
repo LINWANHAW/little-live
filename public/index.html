@@ -87,9 +87,10 @@
         <button class="accent">建立直播間</button>
       </form>
       <div id="keyPanel" hidden>
-        <p>在 OBS 的「設定 → 串流」選擇「自訂」，將下面兩個欄位貼入後按「開始串流」。</p>
-        <label>伺服器<input readonly id="rtmp" /></label
-        ><label>串流金鑰<input readonly id="key" type="password" /></label>
+        <p>在 OBS 的「設定 → 串流」選擇「自訂」，填入一個伺服器網址和房間的串流金鑰，再按「開始串流」。</p>
+        <label>伺服器<input readonly id="rtmp" /></label>
+        <label id="rtmpFallback" hidden>相容網址（RTMP，未加密）<input readonly id="rtmpAlt" /></label>
+        <label>串流金鑰<input readonly id="key" type="password" /></label>
         <div class="actions">
           <button id="reveal">顯示金鑰</button><button id="rotate">重設金鑰</button>
         </div>

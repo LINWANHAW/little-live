@@ -109,9 +109,10 @@ app.all('/api/rooms/:id/key', (req, res) => {
     room.stream_key = secret();
     db.prepare('UPDATE rooms SET stream_key = ? WHERE id = ?').run(room.stream_key, room.id);
   } else if (req.method !== 'GET') return res.sendStatus(405);
-  // 本機直連 1935；雲端展示時，OBS 透過主播電腦的 SSH 通道推流。
+  // server 是建議入口。部署雙協定時也提供明文 RTMP 相容網址。
   res.json({
     server: process.env.OBS_SERVER || 'rtmp://127.0.0.1:1935/live',
+    rtmpServer: process.env.OBS_RTMP_SERVER,
     key: room.id + '?key=' + room.stream_key,
   });
 });

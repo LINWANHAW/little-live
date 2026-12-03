@@ -269,6 +269,7 @@ components:
             required: [server, key]
             properties:
               server: { type: string, example: 'rtmp://127.0.0.1:1935/live' }
+              rtmpServer: { type: string, description: 雙協定部署提供的明文相容入口 }
               key: { type: string, example: '房間ID?key=範例金鑰' }
     InvalidTitle:
       description: 房名去除前後空白後，長度須為 1–50 字。

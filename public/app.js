@@ -137,6 +137,8 @@ async function showKey(rotate = false) {
     const info = await api('rooms/' + id + '/key', rotate ? {} : undefined);
     openPanel('keyPanel', 'OBS 推流設定');
     $('rtmp').value = info.server;
+    $('rtmpFallback').hidden = !info.rtmpServer;
+    $('rtmpAlt').value = info.rtmpServer || '';
     $('key').value = info.key;
     $('key').type = 'password';
     $('reveal').textContent = '顯示金鑰';

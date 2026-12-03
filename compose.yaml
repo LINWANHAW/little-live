@@ -5,11 +5,13 @@ services:
     init: true
     environment:
       HOST: 0.0.0.0
-      # 容器內接受來自 SSH 通道的 RTMP，主機只於回環介面發布此埠。
+      # OBS 用網域連到主機的 1935，再由 Docker 把影音送進 MediaMTX。
       MTX_RTMPADDRESS: ":1935"
-      OBS_SERVER: rtmp://127.0.0.1:11935/live
+      OBS_SERVER: "rtmp://${SITE_DOMAIN:?請在 .env 填入 SITE_DOMAIN}:1935/live"
       COOKIE_SECURE: "true"
     ports:
+      - "0.0.0.0:1935:1935"
+      # 保留既有 SSH 通道的入口。
       - "127.0.0.1:11935:1935"
     volumes:
       - studio_data:/app/data

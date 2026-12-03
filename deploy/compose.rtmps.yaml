@@ -1,0 +1,19 @@
+# 與根目錄的 compose.yaml 合併。原本的 1935 繼續服務 OBS 與 FFmpeg。
+services:
+  studio:
+    environment:
+      MTX_RTMPENCRYPTION: "optional"
+      MTX_RTMPSADDRESS: ":1936"
+      MTX_RTMPSERVERCERT: /run/tls/server.crt
+      MTX_RTMPSERVERKEY: /run/tls/server.key
+      OBS_SERVER: "rtmps://${SITE_DOMAIN:?請在 .env 填入 SITE_DOMAIN}:1936/live"
+      OBS_RTMP_SERVER: "rtmp://${SITE_DOMAIN}:1935/live"
+    ports:
+      - "0.0.0.0:1936:1936"
+    volumes:
+      - type: bind
+        source: ${RTMPS_CERT_DIR:-/etc/little-live/tls}
+        target: /run/tls
+        read_only: true
+        bind:
+          create_host_path: false
